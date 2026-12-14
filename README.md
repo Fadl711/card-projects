@@ -24,8 +24,8 @@
 
 ### الخطوة 1: استنساخ المشروع من GitHub
 ```bash
-git clone <YOUR_GITHUB_REPO_URL>
-cd card-project
+git clone https://github.com/Fadl711/card-projects.git
+cd card-projects
 ```
 
 ### الخطوة 2: إنشاء وتفعيل البيئة الافتراضية وتثبيت المكتبات
