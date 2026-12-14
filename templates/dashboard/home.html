@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}لوحة التحكم{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">لوحة التحكم الرئيسية</h1>
+    <p class="page-subtitle">ملخص مباشر لإحصائيات البطاقات وحامليها وأحدث العمليات المسجلة.</p>
+  </div>
+  <div class="page-actions">
+    {% if perms_map.add_holders %}
+      <a href="{% url 'holders:create' %}" class="btn btn-secondary"><i class="ph ph-user-plus"></i><span>إضافة حامل بطاقة</span></a>
+    {% endif %}
+    {% if perms_map.issue_cards %}
+      <a href="{% url 'cards:wizard' %}" class="btn btn-primary"><i class="ph ph-plus-circle"></i><span>إصدار بطاقة</span></a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Real Database Statistics -->
+<section class="stats-grid reveal">
+  <div class="stat-card">
+    <div class="stat-top"><span>حاملو البطاقات</span><span class="stat-icon"><i class="ph ph-users"></i></span></div>
+    <div class="stat-value">{{ stats.total_holders }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>إجمالي البطاقات</span><span class="stat-icon"><i class="ph ph-cards"></i></span></div>
+    <div class="stat-value">{{ stats.total_cards }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>البطاقات السارية</span><span class="stat-icon" style="color:var(--status-active-fg);"><i class="ph ph-check-circle"></i></span></div>
+    <div class="stat-value">{{ stats.active_cards }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>قريبة من الانتهاء (30 يوم)</span><span class="stat-icon" style="color:var(--status-expired-fg);"><i class="ph ph-hourglass-medium"></i></span></div>
+    <div class="stat-value">{{ stats.expiring_soon }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>البطاقات المنتهية</span><span class="stat-icon"><i class="ph ph-calendar-x"></i></span></div>
+    <div class="stat-value">{{ stats.expired_cards }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>البطاقات الموقوفة</span><span class="stat-icon" style="color:var(--status-suspended-fg);"><i class="ph ph-pause-circle"></i></span></div>
+    <div class="stat-value">{{ stats.suspended_cards }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-top"><span>البطاقات الملغاة</span><span class="stat-icon" style="color:var(--status-revoked-fg);"><i class="ph ph-prohibit"></i></span></div>
+    <div class="stat-value">{{ stats.revoked_cards }}</div>
+  </div>
+</section>
+
+<!-- Bento Grid: Shortcuts + Recent Activities + Recent Verifications -->
+<div class="bento-grid">
+  <div class="surface-card col-span-12 reveal">
+    <div class="card-header">
+      <h2 class="card-title"><i class="ph ph-lightning"></i> اختصارات سريعة</h2>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+      {% if perms_map.add_holders %}
+        <a href="{% url 'holders:create' %}" class="btn btn-secondary"><i class="ph ph-user-plus"></i><span>إضافة حامل بطاقة</span></a>
+      {% endif %}
+      {% if perms_map.issue_cards %}
+        <a href="{% url 'cards:wizard' %}" class="btn btn-secondary"><i class="ph ph-credit-card"></i><span>إصدار بطاقة جديدة</span></a>
+      {% endif %}
+      <a href="{% url 'cards:list' %}" class="btn btn-secondary"><i class="ph ph-magnifying-glass"></i><span>البحث عن بطاقة</span></a>
+      <a href="{% url 'verification:lookup' %}" class="btn btn-secondary"><i class="ph ph-qr-code"></i><span>التحقق من QR</span></a>
+      {% if perms_map.manage_accounts %}
+        <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary"><i class="ph ph-shield-check"></i><span>إدارة المستخدمين</span></a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="surface-card col-span-8 reveal">
+    <div class="card-header">
+      <h2 class="card-title"><i class="ph ph-clock-counter-clockwise"></i> الأنشطة والعمليات الأخيرة</h2>
+      {% if perms_map.view_reports %}
+        <a href="{% url 'audit:list' %}" class="btn btn-secondary btn-sm">عرض السجل الكامل</a>
+      {% endif %}
+    </div>
+    {% if recent_audits %}
+      <div class="table-wrap" style="border:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>العملية</th>
+              <th>السجل المتأثر</th>
+              <th>المستخدم</th>
+              <th>التاريخ والوقت</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in recent_audits %}
+            <tr>
+              <td><span class="badge badge-draft">{{ log.get_action_display }}</span></td>
+              <td>{{ log.target_label|default:"—" }}</td>
+              <td class="mono text-xs">{{ log.user.username|default:"النظام" }}</td>
+              <td class="mono text-xs text-muted">{{ log.created_at|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% include "components/_empty_state.html" with title="لا توجد عمليات مسجلة بعد" description="ستظهر هنا عمليات إضافة الأشخاص وإصدار البطاقات والتجديد والإلغاء فور تنفيذها." %}
+    {% endif %}
+  </div>
+
+  <div class="surface-card col-span-4 reveal">
+    <div class="card-header">
+      <h2 class="card-title"><i class="ph ph-qr-code"></i> أحدث عمليات التحقق</h2>
+      <a href="{% url 'verification:lookup' %}" class="btn btn-secondary btn-sm">فحص</a>
+    </div>
+    {% if recent_verifications %}
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for v in recent_verifications %}
+        <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--color-border);">
+          <div>
+            <div class="mono text-xs" style="font-weight:600;">
+              {% if v.card %}{{ v.card.serial_number }}{% else %}{{ v.token_checked|truncatechars:14 }}{% endif %}
+            </div>
+            <div class="text-xs text-muted mono">{{ v.checked_at|date:"Y-m-d H:i" }}</div>
+          </div>
+          {% include "components/_status_badge.html" with status=v.result_status %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-muted">لم تُجرَ أي عمليات تحقق إلكتروني بعد.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

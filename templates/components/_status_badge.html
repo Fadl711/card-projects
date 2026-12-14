@@ -1,0 +1,14 @@
+{% if status == 'active' %}
+  <span class="badge badge-active">سارية</span>
+{% elif status == 'expired' %}
+  <span class="badge badge-expired">منتهية</span>
+{% elif status == 'suspended' %}
+  <span class="badge badge-suspended">موقوفة</span>
+{% elif status == 'revoked' %}
+  <span class="badge badge-revoked">ملغاة</span>
+{% elif status == 'draft' %}
+  <span class="badge badge-draft">مسودة</span>
+{% else %}
+  <span class="badge badge-invalid">غير صالحة</span>
+{% endif %}
+

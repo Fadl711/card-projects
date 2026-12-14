@@ -1,0 +1,23 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="فتح القائمة">
+      <i class="ph ph-list" style="font-size:1.25rem;"></i>
+    </button>
+    <div class="text-sm text-muted">
+      {% block header_context %}منصة إصدار البطاقات والتحقق الإلكتروني{% endblock %}
+    </div>
+  </div>
+  <div class="topbar-right">
+    <a href="{% url 'verification:lookup' %}" class="btn btn-secondary btn-sm">
+      <i class="ph ph-magnifying-glass"></i>
+      <span>فحص بطاقة</span>
+    </a>
+    {% if perms_map.issue_cards %}
+    <a href="{% url 'cards:wizard' %}" class="btn btn-primary btn-sm">
+      <i class="ph ph-plus"></i>
+      <span>إصدار بطاقة</span>
+    </a>
+    {% endif %}
+  </div>
+</header>
+

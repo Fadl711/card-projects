@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}معاينة الطباعة - {{ card.serial_number }}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs">
+  <a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span>
+  <a href="{% url 'cards:list' %}">البطاقات</a><span>/</span>
+  <a href="{% url 'cards:detail' card.pk %}" class="mono">{{ card.serial_number }}</a><span>/</span>
+  <span>معاينة الطباعة</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">معاينة ما قبل الطباعة — <span class="mono">{{ card.serial_number }}</span></h1>
+    <p class="page-subtitle">الأبعاد الفيزيائية لملف PDF: <span class="mono">85.6 mm × 53.98 mm</span> (300 DPI · صفحتان بدون هوامش).</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'cards:detail' card.pk %}" class="btn btn-secondary">رجوع للبطاقة</a>
+    <a href="{% url 'printing:download_pdf' card.pk %}" class="btn btn-primary">
+      <i class="ph ph-file-pdf"></i><span>تنزيل PDF للطباعة</span>
+    </a>
+  </div>
+</div>
+
+<div class="bento-grid">
+  <div class="surface-card col-span-6" style="text-align:center;">
+    <h2 class="form-section-title" style="text-align:start;">الوجه الأمامي (الصفحة 1)</h2>
+    <div class="card-preview-frame">
+      <img src="{{ front_preview }}" alt="الوجه الأمامي للبطاقة">
+    </div>
+  </div>
+
+  <div class="surface-card col-span-6" style="text-align:center;">
+    <h2 class="form-section-title" style="text-align:start;">الوجه الخلفي (الصفحة 2)</h2>
+    <div class="card-preview-frame">
+      <img src="{{ back_preview }}" alt="الوجه الخلفي للبطاقة">
+    </div>
+  </div>
+</div>
+{% endblock %}
+

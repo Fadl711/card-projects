@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}الحسابات والصلاحيات{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs"><a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span><span>الحسابات والصلاحيات</span></nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">الحسابات والصلاحيات</h1>
+    <p class="page-subtitle">إدارة المشغلين وتخصيص صلاحيات الوصول لكل وحدة داخل النظام.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'accounts:user_create' %}" class="btn btn-primary"><i class="ph ph-user-plus"></i><span>إضافة حساب جديد</span></a>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>المستخدم</th>
+        <th>الاسم الكامل</th>
+        <th>المسمى الوظيفي</th>
+        <th>الدور / الصلاحيات</th>
+        <th>الحالة</th>
+        <th>إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td class="mono" style="font-weight:600;">{{ u.username }}</td>
+        <td>{{ u.get_full_name|default:"—" }}</td>
+        <td>{{ u.access_profile.job_title|default:"—" }}</td>
+        <td>
+          {% if u.is_superuser %}
+            <span class="badge badge-gold">مدير عام (كامل الصلاحيات)</span>
+          {% else %}
+            <span class="badge badge-draft">{{ u.user_permissions.count }} صلاحية مخصصة</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if u.is_active %}
+            <span class="badge badge-active">نشط</span>
+          {% else %}
+            <span class="badge badge-revoked">معطل</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'accounts:user_edit' u.pk %}" class="btn btn-secondary btn-sm">تعديل الصلاحيات</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-muted" style="text-align:center;">لا توجد حسابات.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+

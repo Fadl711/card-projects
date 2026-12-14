@@ -1,0 +1,11 @@
+<div class="empty-state">
+  <div class="empty-state-icon">
+    <i class="ph {{ icon|default:'ph-folder-open' }}"></i>
+  </div>
+  <h3 style="margin:0 0 6px;font-size:1.05rem;color:var(--color-primary);">{{ title|default:"لا توجد بيانات" }}</h3>
+  <p class="text-sm text-muted" style="margin:0 0 16px;">{{ description|default:"لم يتم تسجيل أي عناصر مطابقة حتى الآن." }}</p>
+  {% if action_url and action_label %}
+    <a href="{{ action_url }}" class="btn btn-primary btn-sm">{{ action_label }}</a>
+  {% endif %}
+</div>
+

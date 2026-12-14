@@ -1,0 +1,58 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تسجيل الدخول | {{ site_settings.organization_name_ar|default:"نظام إدارة البطاقات" }}</title>
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+  <link rel="stylesheet" href="{% static 'css/design-system.css' %}">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;padding:24px;">
+  <div style="width:100%;max-width:440px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <div class="brand-mark" style="width:42px;height:42px;">
+        {% if site_settings and site_settings.logo %}
+          <img src="{{ site_settings.logo.url }}" alt="{{ site_settings.organization_name }}">
+        {% else %}
+          <i class="ph-bold ph-identification-card"></i>
+        {% endif %}
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:1.1rem;color:var(--color-primary);">
+          {{ site_settings.organization_name_ar|default:"نظام إدارة وإصدار البطاقات" }}
+        </div>
+        <div class="text-xs text-muted ltr">{{ site_settings.organization_name|default:"Card Issuance & Verification Platform" }}</div>
+      </div>
+    </div>
+
+    <div class="surface-card">
+      <h1 style="margin:0 0 6px;font-size:1.25rem;color:var(--color-primary);">تسجيل الدخول للوحة الإدارة</h1>
+      <p class="text-sm text-muted" style="margin:0 0 20px;">أدخل بيانات الحساب المعتمدة للوصول إلى إدارة البطاقات.</p>
+
+      {% if form.errors %}
+        <div class="alert alert-danger">اسم المستخدم أو كلمة المرور غير صحيحة.</div>
+      {% endif %}
+
+      <form method="post" data-loading-submit>
+        {% csrf_token %}
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+          {{ form.username }}
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+          <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+          {{ form.password }}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">دخول إلى النظام</button>
+      </form>
+    </div>
+
+    <p class="text-xs text-muted" style="text-align:center;margin-top:16px;">
+      بوابة إدارية محمية · جميع العمليات مسجلة في سجل المراقبة
+    </p>
+  </div>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
+

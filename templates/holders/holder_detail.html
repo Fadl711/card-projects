@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ holder.full_name_ar }}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs">
+  <a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span>
+  <a href="{% url 'holders:list' %}">حاملو البطاقات</a><span>/</span>
+  <span>{{ holder.full_name_ar }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ holder.full_name_ar }}</h1>
+    <p class="page-subtitle ltr">{{ holder.full_name_en }} · <span class="mono">{{ holder.national_id }}</span></p>
+  </div>
+  <div class="page-actions">
+    {% if perms_map.edit_holders %}
+      <a href="{% url 'holders:edit' holder.pk %}" class="btn btn-secondary">تعديل البيانات</a>
+      <button type="button" class="btn btn-danger"
+        data-confirm-action="{% url 'holders:toggle_archive' holder.pk %}"
+        data-confirm-title="{% if holder.is_archived %}استعادة السجل{% else %}أرشفة السجل{% endif %}"
+        data-confirm-message="{% if holder.is_archived %}هل تريد استعادة سجل حامل البطاقة من الأرشيف؟{% else %}سيتم أرشفة سجل الشخص وإخفاؤه من قوائم الإصدار النشطة.{% endif %}">
+        {% if holder.is_archived %}استعادة من الأرشيف{% else %}أرشفة السجل{% endif %}
+      </button>
+    {% endif %}
+    {% if perms_map.issue_cards and not holder.is_archived %}
+      <a href="{% url 'cards:wizard' %}?holder={{ holder.pk }}" class="btn btn-primary"><i class="ph ph-plus-circle"></i><span>إصدار بطاقة</span></a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="bento-grid">
+  <div class="surface-card col-span-4">
+    <h2 class="card-title" style="margin-bottom:16px;">المرفقات والهوية</h2>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:14px;">
+      {% if holder.photo %}
+        <img src="{{ holder.photo.url }}" alt="{{ holder.full_name_ar }}" style="width:170px;height:210px;object-fit:cover;border-radius:10px;border:2px solid var(--color-accent);">
+      {% else %}
+        <div style="width:170px;height:210px;border-radius:10px;border:1px dashed var(--color-border-strong);display:flex;align-items:center;justify-content:center;color:var(--color-muted);">لا توجد صورة</div>
+      {% endif %}
+      {% if holder.signature %}
+        <div style="width:100%;text-align:center;padding-top:10px;border-top:1px solid var(--color-border);">
+          <div class="text-xs text-muted" style="margin-bottom:6px;">التوقيع</div>
+          <img src="{{ holder.signature.url }}" alt="التوقيع" style="max-height:54px;">
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="surface-card col-span-8">
+    <div class="card-header">
+      <h2 class="card-title">البيانات الشخصية</h2>
+      {% if holder.is_archived %}
+        <span class="badge badge-draft">سجل مؤرشف</span>
+      {% else %}
+        <span class="badge badge-active">سجل نشط</span>
+      {% endif %}
+    </div>
+    <div class="form-grid" style="font-size:0.92rem;">
+      <div><div class="text-xs text-muted">الاسم بالعربية</div><div style="font-weight:600;">{{ holder.full_name_ar }}</div></div>
+      <div><div class="text-xs text-muted">الاسم بالإنجليزية</div><div class="ltr" style="font-weight:600;">{{ holder.full_name_en }}</div></div>
+      <div><div class="text-xs text-muted">رقم الهوية / المرجع</div><div class="mono">{{ holder.national_id }}</div></div>
+      <div><div class="text-xs text-muted">الجنس</div><div>{{ holder.get_gender_display }}</div></div>
+      <div><div class="text-xs text-muted">تاريخ الميلاد</div><div class="mono">{{ holder.date_of_birth|date:"Y-m-d" }}</div></div>
+      <div><div class="text-xs text-muted">فصيلة الدم</div><div class="mono">{{ holder.blood_group }}</div></div>
+      <div><div class="text-xs text-muted">الجنسية</div><div>{{ holder.nationality }}</div></div>
+      <div><div class="text-xs text-muted">العنوان</div><div>{{ holder.address }}</div></div>
+    </div>
+  </div>
+
+  <div class="surface-card col-span-12">
+    <div class="card-header">
+      <h2 class="card-title">البطاقات المرتبطة ({{ cards.count }})</h2>
+    </div>
+    {% if cards %}
+      <div class="table-wrap" style="border:none;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>الرقم التسلسلي</th>
+              <th>نوع البطاقة</th>
+              <th>الفئات</th>
+              <th>الإصدار</th>
+              <th>الانتهاء</th>
+              <th>الحالة</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in cards %}
+            <tr>
+              <td class="mono" style="font-weight:600;"><a href="{% url 'cards:detail' c.pk %}">{{ c.serial_number }}</a></td>
+              <td>{{ c.card_type.name_ar }}</td>
+              <td class="mono text-xs">{{ c.classes_summary }}</td>
+              <td class="mono text-xs">{{ c.issue_date|date:"Y-m-d" }}</td>
+              <td class="mono text-xs">{{ c.expiry_date|date:"Y-m-d" }}</td>
+              <td>{% include "components/_status_badge.html" with status=c.effective_status %}</td>
+              <td>
+                <a href="{% url 'cards:detail' c.pk %}" class="btn btn-secondary btn-sm">إدارة</a>
+                {% if perms_map.print_cards %}
+                  <a href="{% url 'printing:preview' c.pk %}" class="btn btn-primary btn-sm">معاينة / PDF</a>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-sm text-muted">لم تصدر أي بطاقات لهذا الشخص بعد.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,18 @@
+<div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+  <div class="modal-dialog">
+    <h3 id="confirm-modal-title" style="margin:0 0 8px;color:var(--color-primary);font-size:1.1rem;">تأكيد العملية</h3>
+    <p id="confirm-modal-body" class="text-sm text-muted" style="margin:0 0 16px;">هل أنت متأكد من المتابعة؟</p>
+    <form id="confirm-modal-form" method="post" action="">
+      {% csrf_token %}
+      <div id="confirm-modal-reason-wrap" class="form-group" style="display:none;margin-bottom:16px;">
+        <label for="confirm-modal-reason" class="form-label">السبب / الملاحظة</label>
+        <input id="confirm-modal-reason" type="text" name="reason" class="form-control" placeholder="اذكر سبب الإجراء بوضوح">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" id="confirm-modal-cancel" class="btn btn-secondary">إلغاء</button>
+        <button type="submit" class="btn btn-primary">تأكيد التنفيذ</button>
+      </div>
+    </form>
+  </div>
+</div>
+

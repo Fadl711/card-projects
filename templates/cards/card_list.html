@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}إدارة البطاقات{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs"><a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span><span>البطاقات</span></nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">سجل البطاقات</h1>
+    <p class="page-subtitle">البحث وإدارة جميع البطاقات الصادرة والمسودات وحالاتها الحية.</p>
+  </div>
+  <div class="page-actions">
+    {% if perms_map.issue_cards %}
+      <a href="{% url 'cards:wizard' %}" class="btn btn-primary"><i class="ph ph-plus-circle"></i><span>إصدار بطاقة جديدة</span></a>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <input type="text" name="q" value="{{ q }}" class="form-control" style="max-width:260px;" placeholder="الرقم التسلسلي أو اسم الحامل...">
+  <select name="status" class="form-select" style="max-width:170px;">
+    <option value="">جميع الحالات</option>
+    {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="card_type" class="form-select" style="max-width:200px;">
+    <option value="">كل الأنواع</option>
+    {% for ct in card_types %}
+      <option value="{{ ct.pk }}" {% if card_type_id == ct.pk|stringformat:"s" %}selected{% endif %}>{{ ct.name_ar }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm">بحث وتصفية</button>
+  {% if q or status or card_type_id %}
+    <a href="{% url 'cards:list' %}" class="btn btn-secondary btn-sm">مسح</a>
+  {% endif %}
+</form>
+
+{% if page_obj.object_list %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>الرقم التسلسلي</th>
+        <th>حامل البطاقة</th>
+        <th>نوع البطاقة</th>
+        <th>الفئات</th>
+        <th>تاريخ الإصدار</th>
+        <th>تاريخ الانتهاء</th>
+        <th>الحالة</th>
+        <th>إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for card in page_obj %}
+      <tr>
+        <td class="mono" style="font-weight:600;"><a href="{% url 'cards:detail' card.pk %}">{{ card.serial_number }}</a></td>
+        <td>
+          <a href="{% url 'holders:detail' card.holder.pk %}">{{ card.holder.full_name_ar }}</a>
+          <div class="text-xs text-muted ltr">{{ card.holder.full_name_en }}</div>
+        </td>
+        <td>{{ card.card_type.name_ar }}</td>
+        <td class="mono text-xs">{{ card.classes_summary }}</td>
+        <td class="mono text-xs">{{ card.issue_date|date:"Y-m-d" }}</td>
+        <td class="mono text-xs">{{ card.expiry_date|date:"Y-m-d" }}</td>
+        <td>{% include "components/_status_badge.html" with status=card.effective_status %}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <a href="{% url 'cards:detail' card.pk %}" class="btn btn-secondary btn-sm">تفاصيل</a>
+            {% if perms_map.print_cards %}
+              <a href="{% url 'printing:preview' card.pk %}" class="btn btn-primary btn-sm">طباعة / PDF</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "components/_pagination.html" %}
+{% else %}
+  {% include "components/_empty_state.html" with icon="ph-credit-card" title="لا توجد بطاقات مسجلة" description="ابدأ بإصدار أول بطاقة عبر معالج الإصدار متعدد الخطوات." action_url=perms_map.issue_cards|yesno:"/cards/issue/," action_label=perms_map.issue_cards|yesno:"إصدار بطاقة جديدة," %}
+{% endif %}
+{% endblock %}
+

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}معالج إصدار البطاقة{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs">
+  <a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span>
+  <a href="{% url 'cards:list' %}">البطاقات</a><span>/</span>
+  <span>إصدار بطاقة (8 خطوات)</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">معالج إصدار البطاقة</h1>
+    <p class="page-subtitle">اتبع الخطوات الثماني لإعداد البطاقة ومعاينة الوجهين مباشرة قبل التأكيد النهائي للإصدار.</p>
+  </div>
+</div>
+
+<script id="holders-data-json" type="application/json">{{ holders_json|safe }}</script>
+
+<form id="card-wizard" method="post" data-preview-url="{% url 'cards:live_preview_api' %}" data-serial-preview="{{ serial_preview }}" data-loading-submit>
+  {% csrf_token %}
+
+  <div class="wizard-steps">
+    <div class="wizard-step-pill is-active" data-step-pill="1">1. اختيار الشخص</div>
+    <div class="wizard-step-pill" data-step-pill="2">2. بيانات البطاقة</div>
+    <div class="wizard-step-pill" data-step-pill="3">3. فئات الاعتماد</div>
+    <div class="wizard-step-pill" data-step-pill="4">4. التواريخ</div>
+    <div class="wizard-step-pill" data-step-pill="5">5. معاينة الأمام</div>
+    <div class="wizard-step-pill" data-step-pill="6">6. معاينة الخلف</div>
+    <div class="wizard-step-pill" data-step-pill="7">7. مراجعة</div>
+    <div class="wizard-step-pill" data-step-pill="8">8. تأكيد الإصدار</div>
+  </div>
+
+  {% if form.errors %}
+    <div class="alert alert-danger">يرجى مراجعة الحقول: {{ form.errors }}</div>
+  {% endif %}
+
+  <!-- Step 1: Select Holder -->
+  <div class="surface-card" data-step-panel="1">
+    <h2 class="form-section-title">الخطوة 1: اختيار حامل البطاقة</h2>
+    <div class="form-group" style="margin-bottom:14px;">
+      <label class="form-label" for="holder-quick-search">بحث سريع عن شخص</label>
+      <input id="holder-quick-search" type="text" class="form-control" placeholder="اكتب الاسم أو رقم الهوية لتصفية القائمة...">
+    </div>
+    <div class="form-group" style="margin-bottom:16px;">
+      <label class="form-label" for="{{ form.holder.id_for_label }}">{{ form.holder.label }}</label>
+      {{ form.holder }}
+    </div>
+    <div id="selected-holder-card" class="surface-card surface-card--compact" style="background:var(--color-surface-subtle);"></div>
+  </div>
+
+  <!-- Step 2: Card Type & Notes -->
+  <div class="surface-card" data-step-panel="2" style="display:none;">
+    <h2 class="form-section-title">الخطوة 2: إدخال بيانات البطاقة</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="{{ form.card_type.id_for_label }}">{{ form.card_type.label }}</label>
+        {{ form.card_type }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">الرقم التسلسلي المتوقع</label>
+        <input type="text" class="form-control mono" value="{{ serial_preview }}" readonly>
+        <div class="form-help">يتم توليده تلقائيًا وبشكل فريد عند اعتماد الإصدار.</div>
+      </div>
+      <div class="form-group form-group--full">
+        <label class="form-label" for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+        {{ form.notes }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Accreditation Classes -->
+  <div class="surface-card" data-step-panel="3" style="display:none;">
+    <h2 class="form-section-title">الخطوة 3: تحديد فئات الاعتماد</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;">
+      {% for cls_obj in classes_list %}
+        <label data-code="{{ cls_obj.code }}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--color-border);border-radius:var(--radius-md);cursor:pointer;background:var(--color-surface-subtle);">
+          <input type="checkbox" name="accreditation_classes" value="{{ cls_obj.pk }}" {% if cls_obj.pk|stringformat:"s" in form.accreditation_classes.value|default:"" %}checked{% endif %}>
+          <div>
+            <span class="mono" style="font-weight:700;color:var(--color-primary);">{{ cls_obj.code }}</span>
+            <span class="text-sm"> — {{ cls_obj.name_ar }}</span>
+            <div class="text-xs text-muted ltr">{{ cls_obj.name_en }}</div>
+          </div>
+        </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Step 4: Dates -->
+  <div class="surface-card" data-step-panel="4" style="display:none;">
+    <h2 class="form-section-title">الخطوة 4: تحديد تواريخ الصلاحية</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="{{ form.issue_date.id_for_label }}">{{ form.issue_date.label }}</label>
+        {{ form.issue_date }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.expiry_date.id_for_label }}">{{ form.expiry_date.label }}</label>
+        {{ form.expiry_date }}
+        <div class="form-help">المدة الافتراضية المحددة في الإعدادات: <span class="mono">{{ default_validity_days }}</span> يوم.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 5: Front Live Preview -->
+  <div class="surface-card" data-step-panel="5" style="display:none;text-align:center;">
+    <h2 class="form-section-title" style="text-align:start;">الخطوة 5: معاينة الوجه الأمامي المباشرة</h2>
+    <p id="preview-loading-status" class="text-sm text-muted">جاري تحضير المعاينة...</p>
+    <div class="card-preview-frame">
+      <img id="live-front-preview" alt="معاينة الوجه الأمامي للبطاقة">
+    </div>
+  </div>
+
+  <!-- Step 6: Back Live Preview -->
+  <div class="surface-card" data-step-panel="6" style="display:none;text-align:center;">
+    <h2 class="form-section-title" style="text-align:start;">الخطوة 6: معاينة الوجه الخلفي المباشرة</h2>
+    <p class="text-sm text-muted">يعرض هذا الوجه الـ Barcode والـ QR Code للتحقق الإلكتروني.</p>
+    <div class="card-preview-frame">
+      <img id="live-back-preview" alt="معاينة الوجه الخلفي للبطاقة">
+    </div>
+  </div>
+
+  <!-- Step 7: Review Summary -->
+  <div class="surface-card" data-step-panel="7" style="display:none;">
+    <h2 class="form-section-title">الخطوة 7: مراجعة البيانات قبل الإصدار</h2>
+    <div class="form-grid" style="font-size:0.94rem;">
+      <div><div class="text-xs text-muted">الاسم بالعربية</div><div id="summary-holder-ar" style="font-weight:600;">—</div></div>
+      <div><div class="text-xs text-muted">الاسم بالإنجليزية</div><div id="summary-holder-en" class="ltr" style="font-weight:600;">—</div></div>
+      <div><div class="text-xs text-muted">رقم الهوية</div><div id="summary-holder-id" class="mono">—</div></div>
+      <div><div class="text-xs text-muted">نوع البطاقة</div><div id="summary-card-type">—</div></div>
+      <div><div class="text-xs text-muted">فئات الاعتماد</div><div id="summary-classes" class="mono">—</div></div>
+      <div><div class="text-xs text-muted">تاريخ الإصدار / الانتهاء</div><div><span id="summary-issue-date" class="mono">—</span> ← <span id="summary-expiry-date" class="mono">—</span></div></div>
+    </div>
+  </div>
+
+  <!-- Step 8: Confirm Issue -->
+  <div class="surface-card" data-step-panel="8" style="display:none;text-align:center;">
+    <div class="empty-state-icon" style="background:var(--color-accent-soft);color:var(--color-primary);border-color:#EAE0C8;">
+      <i class="ph-bold ph-seal-check"></i>
+    </div>
+    <h2 style="margin:0 0 8px;color:var(--color-primary);">الخطوة 8: تأكيد إصدار البطاقة</h2>
+    <p class="text-sm text-muted" style="max-width:480px;margin:0 auto 20px;">
+      لم يتم إصدار البطاقة بعد. بالضغط على «تأكيد وإصدار البطاقة» سيتم حفظ السجل برقم تسلسلي فريد وتفعيل رمز التحقق QR.
+    </p>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;">
+    <button type="button" id="wizard-prev" class="btn btn-secondary">الخطوة السابقة</button>
+    <button type="button" id="wizard-next" class="btn btn-primary">الخطوة التالية</button>
+    <div id="wizard-submit-actions" style="display:none;gap:10px;">
+      <button type="submit" name="submit_mode" value="draft" class="btn btn-secondary">حفظ كمسودة</button>
+      <button type="submit" name="submit_mode" value="issue" class="btn btn-primary">تأكيد وإصدار البطاقة</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/card-wizard.js' %}"></script>
+{% endblock %}
+

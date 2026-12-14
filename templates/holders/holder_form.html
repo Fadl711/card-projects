@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if is_edit %}تعديل بيانات حامل البطاقة{% else %}إضافة حامل بطاقة جديد{% endif %}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs">
+  <a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span>
+  <a href="{% url 'holders:list' %}">حاملو البطاقات</a><span>/</span>
+  <span>{% if is_edit %}تعديل {{ holder.full_name_ar }}{% else %}إضافة جديد{% endif %}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% if is_edit %}تعديل بيانات: {{ holder.full_name_ar }}{% else %}إضافة حامل بطاقة جديد{% endif %}</h1>
+    <p class="page-subtitle">أدخل البيانات الشخصية والمرفقات واضبط قص الصورة الشخصية بما يطابق إطار البطاقة.</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" data-loading-submit>
+  {% csrf_token %}
+  {{ form.cropped_photo_data }}
+  <div class="bento-grid">
+    <div class="col-span-8">
+      <div class="form-section">
+        <h2 class="form-section-title">البيانات الأساسية والهوية</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.full_name_ar.id_for_label }}">{{ form.full_name_ar.label }}</label>
+            {{ form.full_name_ar }}
+            {% if form.full_name_ar.errors %}<div class="form-error">{{ form.full_name_ar.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.full_name_en.id_for_label }}">{{ form.full_name_en.label }}</label>
+            {{ form.full_name_en }}
+            {% if form.full_name_en.errors %}<div class="form-error">{{ form.full_name_en.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.national_id.id_for_label }}">{{ form.national_id.label }}</label>
+            {{ form.national_id }}
+            <div class="form-help">رقم فريد يمنع التكرار غير المقصود.</div>
+            {% if form.national_id.errors %}<div class="form-error">{{ form.national_id.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.nationality.id_for_label }}">{{ form.nationality.label }}</label>
+            {{ form.nationality }}
+            {% if form.nationality.errors %}<div class="form-error">{{ form.nationality.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.gender.id_for_label }}">{{ form.gender.label }}</label>
+            {{ form.gender }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.date_of_birth.id_for_label }}">{{ form.date_of_birth.label }}</label>
+            {{ form.date_of_birth }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.blood_group.id_for_label }}">{{ form.blood_group.label }}</label>
+            {{ form.blood_group }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+            {{ form.address }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-section-title">التوقيع الشخصي</h2>
+        <div class="form-group">
+          <label class="form-label" for="{{ form.signature.id_for_label }}">{{ form.signature.label }}</label>
+          {{ form.signature }}
+          <div class="form-help">يفضل صورة توقيع واضحة بخلفية بيضاء (PNG أو JPG حتى 5 ميجابايت).</div>
+          {% if form.signature.errors %}<div class="form-error">{{ form.signature.errors.0 }}</div>{% endif %}
+          {% if is_edit and holder.signature %}
+            <div style="margin-top:8px;"><img src="{{ holder.signature.url }}" alt="التوقيع الحالي" style="height:46px;border:1px solid var(--color-border);border-radius:6px;padding:4px;background:#fff;"></div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;">
+        <button type="submit" class="btn btn-primary">{% if is_edit %}حفظ التعديلات{% else %}حفظ وإضافة حامل البطاقة{% endif %}</button>
+        <a href="{% url 'holders:list' %}" class="btn btn-secondary">إلغاء</a>
+      </div>
+    </div>
+
+    <div class="col-span-4">
+      <div class="surface-card">
+        <h2 class="form-section-title">الصورة الشخصية ومعاينة القص</h2>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label class="form-label" for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>
+          {{ form.photo }}
+          {% if form.photo.errors %}<div class="form-error">{{ form.photo.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div style="text-align:center;">
+          <canvas id="photo-crop-canvas" style="width:208px;height:256px;border:2px solid var(--color-accent);border-radius:10px;cursor:grab;background:var(--color-canvas);display:block;margin:0 auto;"></canvas>
+          <div id="photo-crop-controls" style="display:none;margin-top:12px;">
+            <label class="text-xs text-muted" for="photo-crop-zoom">التكبير / التصغير (اسحب الصورة للضبط)</label>
+            <input id="photo-crop-zoom" type="range" style="width:100%;margin:6px 0;">
+            <button type="button" id="photo-crop-reset" class="btn btn-secondary btn-sm">إعادة ضبط الإطار</button>
+          </div>
+          {% if is_edit and holder.photo %}
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--color-border);">
+              <div class="text-xs text-muted" style="margin-bottom:6px;">الصورة المحفوظة حاليًا</div>
+              <img src="{{ holder.photo.url }}" alt="{{ holder.full_name_ar }}" style="width:90px;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--color-border);">
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'js/photo-cropper.js' %}"></script>
+{% endblock %}
+

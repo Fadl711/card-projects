@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}بطاقة {{ card.serial_number }}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs">
+  <a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span>
+  <a href="{% url 'cards:list' %}">البطاقات</a><span>/</span>
+  <span class="mono">{{ card.serial_number }}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">البطاقة <span class="mono">{{ card.serial_number }}</span></h1>
+    <p class="page-subtitle">{{ card.holder.full_name_ar }} · {{ card.card_type.name_ar }}</p>
+  </div>
+  <div class="page-actions">
+    {% if perms_map.print_cards %}
+      <a href="{% url 'printing:preview' card.pk %}" class="btn btn-secondary"><i class="ph ph-eye"></i><span>معاينة الطباعة</span></a>
+      <a href="{% url 'printing:download_pdf' card.pk %}" class="btn btn-primary"><i class="ph ph-file-pdf"></i><span>تنزيل PDF</span></a>
+    {% endif %}
+    {% if perms_map.edit_cards and card.status != 'revoked' %}
+      <a href="{% url 'cards:edit' card.pk %}" class="btn btn-secondary">تعديل</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="bento-grid">
+  <div class="surface-card col-span-8">
+    <div class="card-header">
+      <h2 class="card-title">بيانات البطاقة والحالة</h2>
+      {% include "components/_status_badge.html" with status=card.effective_status %}
+    </div>
+    <div class="form-grid" style="font-size:0.92rem;">
+      <div><div class="text-xs text-muted">حامل البطاقة</div><div><a href="{% url 'holders:detail' card.holder.pk %}" style="font-weight:600;">{{ card.holder.full_name_ar }}</a></div></div>
+      <div><div class="text-xs text-muted">الاسم بالإنجليزية</div><div class="ltr">{{ card.holder.full_name_en }}</div></div>
+      <div><div class="text-xs text-muted">الرقم التسلسلي</div><div class="mono" style="font-weight:600;">{{ card.serial_number }}</div></div>
+      <div><div class="text-xs text-muted">نوع البطاقة</div><div>{{ card.card_type.name_ar }}</div></div>
+      <div><div class="text-xs text-muted">فئات الاعتماد</div><div class="mono">{{ card.classes_summary }}</div></div>
+      <div><div class="text-xs text-muted">عدد مرات الطباعة</div><div class="mono">{{ card.print_count }}</div></div>
+      <div><div class="text-xs text-muted">تاريخ الإصدار</div><div class="mono">{{ card.issue_date|date:"Y-m-d" }}</div></div>
+      <div><div class="text-xs text-muted">تاريخ الانتهاء</div><div class="mono">{{ card.expiry_date|date:"Y-m-d" }}</div></div>
+      <div class="form-group--full">
+        <div class="text-xs text-muted">رابط التحقق الإلكتروني العام</div>
+        <a href="{% url 'verification:verify_public' card.verification_token %}" target="_blank" class="mono text-xs">
+          {% url 'verification:verify_public' card.verification_token %}
+        </a>
+      </div>
+      {% if card.status_reason %}
+      <div class="form-group--full"><div class="text-xs text-muted">ملاحظات / السبب</div><div>{{ card.status_reason }}</div></div>
+      {% endif %}
+      {% if card.replaced_card %}
+      <div class="form-group--full"><div class="text-xs text-muted">بدل فاقد عن البطاقة</div><a href="{% url 'cards:detail' card.replaced_card.pk %}" class="mono">{{ card.replaced_card.serial_number }}</a></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-span-4" style="display:flex;flex-direction:column;gap:16px;">
+    <div class="surface-card">
+      <h2 class="form-section-title">إدارة دورة حياة البطاقة</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        {% if card.status == 'draft' and perms_map.issue_cards %}
+          <form method="post" action="{% url 'cards:activate' card.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary" style="width:100%;">اعتماد وإصدار البطاقة</button>
+          </form>
+        {% endif %}
+
+        {% if card.status == 'suspended' and perms_map.suspend_cards %}
+          <button type="button" class="btn btn-primary" style="width:100%;"
+            data-confirm-action="{% url 'cards:reactivate' card.pk %}"
+            data-confirm-title="إعادة تفعيل البطاقة"
+            data-confirm-message="هل تريد رفع الإيقاف وإعادة تفعيل البطاقة؟">إعادة تفعيل البطاقة</button>
+        {% endif %}
+
+        {% if card.status != 'revoked' and card.status != 'suspended' and card.status != 'draft' and perms_map.suspend_cards %}
+          <button type="button" class="btn btn-secondary" style="width:100%;"
+            data-confirm-action="{% url 'cards:suspend' card.pk %}"
+            data-confirm-title="إيقاف البطاقة مؤقتًا"
+            data-confirm-message="سيظهر أن البطاقة موقوفة عند أي عملية مسح QR."
+            data-require-reason="true">إيقاف البطاقة</button>
+        {% endif %}
+
+        {% if card.status != 'revoked' and card.status != 'draft' and perms_map.issue_cards %}
+          <button type="button" class="btn btn-secondary" style="width:100%;"
+            data-confirm-action="{% url 'cards:replace' card.pk %}"
+            data-confirm-title="إصدار بدل فاقد"
+            data-confirm-message="سيتم إلغاء هذه البطاقة نهائيًا وإصدار بطاقة جديدة برقم تسلسلي ورمز QR جديدين."
+            data-require-reason="true">إصدار بدل فاقد</button>
+        {% endif %}
+
+        {% if card.status != 'revoked' and perms_map.revoke_cards %}
+          <button type="button" class="btn btn-danger" style="width:100%;"
+            data-confirm-action="{% url 'cards:revoke' card.pk %}"
+            data-confirm-title="إلغاء البطاقة نهائيًا"
+            data-confirm-message="هذا الإجراء نهائي ولا يمكن التراجع عنه."
+            data-require-reason="true">إلغاء البطاقة نهائيًا</button>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if card.status != 'revoked' and perms_map.renew_cards %}
+    <div class="surface-card">
+      <h2 class="form-section-title">تجديد البطاقة</h2>
+      <form method="post" action="{% url 'cards:renew' card.pk %}">
+        {% csrf_token %}
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label">{{ renew_form.new_expiry_date.label }}</label>
+          {{ renew_form.new_expiry_date }}
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label">{{ renew_form.reason.label }}</label>
+          {{ renew_form.reason }}
+        </div>
+        <button type="submit" class="btn btn-accent" style="width:100%;">تجديد الصلاحية</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="surface-card col-span-12">
+    <h2 class="form-section-title">سجل عمليات التحقق لهذه البطاقة</h2>
+    {% if recent_verifications %}
+      <div class="table-wrap" style="border:none;">
+        <table class="data-table">
+          <thead><tr><th>التاريخ والوقت</th><th>النتيجة</th><th>عنوان IP</th><th>الجهاز</th></tr></thead>
+          <tbody>
+            {% for v in recent_verifications %}
+            <tr>
+              <td class="mono text-xs">{{ v.checked_at|date:"Y-m-d H:i:s" }}</td>
+              <td>{% include "components/_status_badge.html" with status=v.result_status %}</td>
+              <td class="mono text-xs">{{ v.ip_address|default:"—" }}</td>
+              <td class="text-xs text-muted ltr">{{ v.user_agent|truncatechars:60 }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-sm text-muted">لم تسجل أي عمليات تحقق إلكتروني لهذه البطاقة بعد.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+

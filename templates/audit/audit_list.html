@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}سجل العمليات{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs"><a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span><span>سجل العمليات</span></nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">سجل العمليات (Audit Log)</h1>
+    <p class="page-subtitle">سجل رقابي محمي من التعديل والحذف يوثق جميع الإجراءات الحساسة في النظام.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <input type="text" name="q" value="{{ q }}" class="form-control" style="max-width:280px;" placeholder="بحث بالمستخدم أو السجل المتأثر...">
+  <select name="action" class="form-select" style="max-width:220px;">
+    <option value="">جميع أنواع العمليات</option>
+    {% for val, label in action_choices %}
+      <option value="{{ val }}" {% if action == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm">تصفية</button>
+  {% if q or action %}
+    <a href="{% url 'audit:list' %}" class="btn btn-secondary btn-sm">مسح</a>
+  {% endif %}
+</form>
+
+{% if page_obj.object_list %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>التاريخ والوقت</th>
+        <th>المستخدم</th>
+        <th>نوع العملية</th>
+        <th>السجل المتأثر</th>
+        <th>الوصف</th>
+        <th>IP</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in page_obj %}
+      <tr>
+        <td class="mono text-xs">{{ log.created_at|date:"Y-m-d H:i:s" }}</td>
+        <td class="mono text-xs" style="font-weight:600;">{{ log.user.username|default:"النظام" }}</td>
+        <td><span class="badge badge-draft">{{ log.get_action_display }}</span></td>
+        <td class="mono text-xs">{{ log.target_model|default:"—" }}</td>
+        <td>{{ log.target_label|default:"—" }}</td>
+        <td class="mono text-xs text-muted">{{ log.ip_address|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "components/_pagination.html" %}
+{% else %}
+  {% include "components/_empty_state.html" with title="لا توجد سجلات مطابقة" description="لم يتم تسجيل أي عمليات تطابق معايير التصفية الحالية." %}
+{% endif %}
+{% endblock %}
+

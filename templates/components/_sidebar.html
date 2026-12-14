@@ -1,0 +1,91 @@
+<aside id="app-sidebar" class="sidebar" aria-label="القائمة الرئيسية">
+  <div class="sidebar-brand">
+    <div class="brand-mark">
+      {% if site_settings and site_settings.logo %}
+        <img src="{{ site_settings.logo.url }}" alt="{{ site_settings.organization_name }}">
+      {% else %}
+        <i class="ph-bold ph-identification-card"></i>
+      {% endif %}
+    </div>
+    <div>
+      <div class="brand-title">{{ site_settings.organization_name_ar|default:"نظام البطاقات" }}</div>
+      <div class="brand-subtitle ltr">{{ site_settings.organization_name|default:"Card Registry" }}</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">نظرة عامة</div>
+    <a href="{% url 'dashboard:home' %}" class="nav-link {% if request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name == 'home' %}is-active{% endif %}">
+      <i class="ph ph-squares-four"></i>
+      <span>لوحة التحكم</span>
+    </a>
+
+    {% if perms_map.view_holders or perms_map.add_holders %}
+    <div class="nav-section-label">حاملو البطاقات</div>
+    <a href="{% url 'holders:list' %}" class="nav-link {% if request.resolver_match.app_name == 'holders' and request.resolver_match.url_name != 'create' %}is-active{% endif %}">
+      <i class="ph ph-users"></i>
+      <span>سجل الأشخاص</span>
+    </a>
+    {% if perms_map.add_holders %}
+    <a href="{% url 'holders:create' %}" class="nav-link {% if request.resolver_match.app_name == 'holders' and request.resolver_match.url_name == 'create' %}is-active{% endif %}">
+      <i class="ph ph-user-plus"></i>
+      <span>إضافة حامل بطاقة</span>
+    </a>
+    {% endif %}
+    {% endif %}
+
+    {% if perms_map.issue_cards or perms_map.edit_cards or perms_map.print_cards or perms_map.view_reports %}
+    <div class="nav-section-label">البطاقات والتحقق</div>
+    <a href="{% url 'cards:list' %}" class="nav-link {% if request.resolver_match.app_name == 'cards' and request.resolver_match.url_name != 'wizard' %}is-active{% endif %}">
+      <i class="ph ph-credit-card"></i>
+      <span>إدارة البطاقات</span>
+    </a>
+    {% if perms_map.issue_cards %}
+    <a href="{% url 'cards:wizard' %}" class="nav-link {% if request.resolver_match.app_name == 'cards' and request.resolver_match.url_name == 'wizard' %}is-active{% endif %}">
+      <i class="ph ph-plus-circle"></i>
+      <span>إصدار بطاقة جديدة</span>
+    </a>
+    {% endif %}
+    <a href="{% url 'verification:lookup' %}" class="nav-link {% if request.resolver_match.app_name == 'verification' %}is-active{% endif %}">
+      <i class="ph ph-qr-code"></i>
+      <span>التحقق الإلكتروني</span>
+    </a>
+    {% endif %}
+
+    {% if perms_map.view_reports or perms_map.manage_accounts %}
+    <div class="nav-section-label">الإدارة والرقابة</div>
+    {% if perms_map.view_reports %}
+    <a href="{% url 'audit:list' %}" class="nav-link {% if request.resolver_match.app_name == 'audit' %}is-active{% endif %}">
+      <i class="ph ph-clock-counter-clockwise"></i>
+      <span>سجل العمليات</span>
+    </a>
+    {% endif %}
+    {% if perms_map.manage_accounts %}
+    <a href="{% url 'accounts:user_list' %}" class="nav-link {% if request.resolver_match.app_name == 'accounts' %}is-active{% endif %}">
+      <i class="ph ph-shield-check"></i>
+      <span>الحسابات والصلاحيات</span>
+    </a>
+    <a href="{% url 'dashboard:settings' %}" class="nav-link {% if request.resolver_match.url_name == 'settings' %}is-active{% endif %}">
+      <i class="ph ph-gear"></i>
+      <span>إعدادات النظام</span>
+    </a>
+    {% endif %}
+    {% endif %}
+  </nav>
+
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <a href="{% url 'accounts:profile' %}" style="min-width:0;flex:1;" title="تغيير اسم المستخدم أو كلمة المرور">
+        <div style="font-weight:600;font-size:0.86rem;color:var(--color-ink);">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="text-xs text-muted">{% if request.user.is_superuser %}مدير النظام العام{% else %}{{ request.user.access_profile.job_title|default:"موظف معتمد" }}{% endif %} · تعديل الحساب</div>
+      </a>
+      <form method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary btn-sm" title="تسجيل الخروج">
+          <i class="ph ph-sign-out"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+</aside>
+

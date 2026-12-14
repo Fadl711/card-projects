@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}تعديل البطاقة {{ card.serial_number }}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs">
+  <a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span>
+  <a href="{% url 'cards:list' %}">البطاقات</a><span>/</span>
+  <a href="{% url 'cards:detail' card.pk %}" class="mono">{{ card.serial_number }}</a><span>/</span>
+  <span>تعديل</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">تعديل البطاقة <span class="mono">{{ card.serial_number }}</span></h1>
+    <p class="page-subtitle">{{ card.holder.full_name_ar }}</p>
+  </div>
+</div>
+
+<form method="post" data-loading-submit>
+  {% csrf_token %}
+  <div class="form-section">
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">{{ form.card_type.label }}</label>
+        {{ form.card_type }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ form.issue_date.label }}</label>
+        {{ form.issue_date }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ form.expiry_date.label }}</label>
+        {{ form.expiry_date }}
+      </div>
+      <div class="form-group form-group--full">
+        <label class="form-label">{{ form.accreditation_classes.label }}</label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
+          {% for choice in form.accreditation_classes %}
+            <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--color-border);border-radius:6px;">
+              {{ choice.tag }}
+              <span class="text-sm">{{ choice.choice_label }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-group form-group--full">
+        <label class="form-label">{{ form.status_reason.label }}</label>
+        {{ form.status_reason }}
+      </div>
+    </div>
+    {% if form.non_field_errors %}<div class="form-error" style="margin-top:10px;">{{ form.non_field_errors.0 }}</div>{% endif %}
+  </div>
+  <div style="display:flex;gap:10px;">
+    <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+    <a href="{% url 'cards:detail' card.pk %}" class="btn btn-secondary">رجوع</a>
+  </div>
+</form>
+{% endblock %}
+

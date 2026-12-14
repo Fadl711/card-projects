@@ -1,0 +1,17 @@
+{% if page_obj.has_other_pages %}
+<div class="pagination">
+  <div class="text-sm text-muted">
+    عرض صفحة <span class="mono">{{ page_obj.number }}</span> من <span class="mono">{{ page_obj.paginator.num_pages }}</span>
+    (إجمالي <span class="mono">{{ page_obj.paginator.count }}</span> سجل)
+  </div>
+  <div class="pagination-links">
+    {% if page_obj.has_previous %}
+      <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">السابق</a>
+    {% endif %}
+    {% if page_obj.has_next %}
+      <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}">التالي</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+

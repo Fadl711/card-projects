@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}تعديل حساب{% else %}إنشاء حساب جديد{% endif %}{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs">
+  <a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span>
+  <a href="{% url 'accounts:user_list' %}">الحسابات</a><span>/</span>
+  <span>{% if is_edit %}تعديل {{ target_user.username }}{% else %}حساب جديد{% endif %}</span>
+</nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{% if is_edit %}تعديل الحساب: <span class="mono">{{ target_user.username }}</span>{% else %}إنشاء حساب فرعي جديد{% endif %}</h1>
+    <p class="page-subtitle">حدد بيانات المستخدم والصلاحيات الدقيقة المسموح بها في الـ Backend.</p>
+  </div>
+</div>
+
+<form method="post" data-loading-submit>
+  {% csrf_token %}
+  <div class="form-section">
+    <h2 class="form-section-title">البيانات الأساسية</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+        {{ form.username }}
+        {% if form.username.errors %}<div class="form-error">{{ form.username.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+        {{ form.first_name }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+        {{ form.last_name }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+        {{ form.email }}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="{{ form.job_title.id_for_label }}">{{ form.job_title.label }}</label>
+        {{ form.job_title }}
+      </div>
+      {% if not is_edit %}
+      <div class="form-group">
+        <label class="form-label" for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+        {{ form.password }}
+        {% if form.password.errors %}<div class="form-error">{{ form.password.errors.0 }}</div>{% endif %}
+      </div>
+      {% else %}
+      <div class="form-group">
+        <label class="form-label" for="{{ form.new_password.id_for_label }}">{{ form.new_password.label }}</label>
+        {{ form.new_password }}
+        {% if form.new_password.errors %}<div class="form-error">{{ form.new_password.errors.0 }}</div>{% endif %}
+      </div>
+      {% endif %}
+      <div class="form-group form-group--full">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+          {{ form.is_active }}
+          <span>{{ form.is_active.label }}</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h2 class="form-section-title">تخصيص الصلاحيات</h2>
+    {% if is_edit and target_user.is_superuser %}
+      <div class="alert alert-info">هذا الحساب مدير عام (Superuser) ويمتلك جميع الصلاحيات تلقائيًا.</div>
+    {% else %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;">
+        {% for choice in form.permissions %}
+          <label style="display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--color-border);border-radius:var(--radius-md);cursor:pointer;background:var(--color-surface-subtle);">
+            {{ choice.tag }}
+            <span class="text-sm">{{ choice.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div style="display:flex;gap:10px;">
+    <button type="submit" class="btn btn-primary">حفظ الحساب والصلاحيات</button>
+    <a href="{% url 'accounts:user_list' %}" class="btn btn-secondary">إلغاء</a>
+  </div>
+</form>
+{% endblock %}
+

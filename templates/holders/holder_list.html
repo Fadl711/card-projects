@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}حاملو البطاقات{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs"><a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span><span>حاملو البطاقات</span></nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">إدارة حاملي البطاقات</h1>
+    <p class="page-subtitle">سجل الأشخاص المعتمدين لإصدار البطاقات مع البحث والتصفية والأرشفة.</p>
+  </div>
+  <div class="page-actions">
+    {% if perms_map.add_holders %}
+      <a href="{% url 'holders:create' %}" class="btn btn-primary"><i class="ph ph-user-plus"></i><span>إضافة حامل بطاقة</span></a>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <input type="text" name="q" value="{{ q }}" class="form-control" style="max-width:260px;" placeholder="بحث بالاسم أو رقم الهوية...">
+  <select name="gender" class="form-select" style="max-width:150px;">
+    <option value="">كل الأجناس</option>
+    <option value="M" {% if gender == 'M' %}selected{% endif %}>ذكر</option>
+    <option value="F" {% if gender == 'F' %}selected{% endif %}>أنثى</option>
+  </select>
+  <select name="archived" class="form-select" style="max-width:160px;">
+    <option value="0" {% if archived == '0' %}selected{% endif %}>السجلات النشطة</option>
+    <option value="1" {% if archived == '1' %}selected{% endif %}>المؤرشفة فقط</option>
+    <option value="all" {% if archived == 'all' %}selected{% endif %}>الكل</option>
+  </select>
+  <select name="sort" class="form-select" style="max-width:170px;">
+    <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>الأحدث إضافة</option>
+    <option value="full_name_ar" {% if sort == 'full_name_ar' %}selected{% endif %}>الاسم (أ - ي)</option>
+    <option value="national_id" {% if sort == 'national_id' %}selected{% endif %}>رقم الهوية</option>
+  </select>
+  <button type="submit" class="btn btn-primary btn-sm">تطبيق</button>
+  {% if q or gender or archived != '0' %}
+    <a href="{% url 'holders:list' %}" class="btn btn-secondary btn-sm">إعادة ضبط</a>
+  {% endif %}
+</form>
+
+{% if page_obj.object_list %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>الصورة</th>
+        <th>الاسم الكامل</th>
+        <th>رقم الهوية / المرجع</th>
+        <th>الجنسية</th>
+        <th>فصيلة الدم</th>
+        <th>الحالة</th>
+        <th>إجراءات</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for h in page_obj %}
+      <tr>
+        <td>
+          {% if h.photo %}
+            <img src="{{ h.photo.url }}" class="avatar-thumb" alt="{{ h.full_name_ar }}">
+          {% else %}
+            <div class="avatar-thumb" style="display:flex;align-items:center;justify-content:center;color:var(--color-muted);"><i class="ph ph-user"></i></div>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{% url 'holders:detail' h.pk %}" style="font-weight:600;color:var(--color-primary);">{{ h.full_name_ar }}</a>
+          <div class="text-xs text-muted ltr">{{ h.full_name_en }}</div>
+        </td>
+        <td class="mono">{{ h.national_id }}</td>
+        <td>{{ h.nationality }}</td>
+        <td class="mono">{{ h.blood_group }}</td>
+        <td>
+          {% if h.is_archived %}
+            <span class="badge badge-draft">مؤرشف</span>
+          {% else %}
+            <span class="badge badge-active">نشط</span>
+          {% endif %}
+        </td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <a href="{% url 'holders:detail' h.pk %}" class="btn btn-secondary btn-sm">عرض</a>
+            {% if perms_map.issue_cards and not h.is_archived %}
+              <a href="{% url 'cards:wizard' %}?holder={{ h.pk }}" class="btn btn-primary btn-sm">إصدار بطاقة</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "components/_pagination.html" %}
+{% else %}
+  {% include "components/_empty_state.html" with icon="ph-users" title="لا يوجد حاملو بطاقات" description="أضف أول شخص في النظام للبدء في إصدار البطاقات." action_url=perms_map.add_holders|yesno:"/holders/create/," action_label=perms_map.add_holders|yesno:"إضافة حامل بطاقة," %}
+{% endif %}
+{% endblock %}
+

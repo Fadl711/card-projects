@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}إعدادات النظام{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs"><a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span><span>إعدادات النظام</span></nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">إعدادات النظام</h1>
+    <p class="page-subtitle">تخصيص هوية الجهة، قواعد الإصدار والطباعة، والنسخ الاحتياطي.</p>
+  </div>
+</div>
+
+<div class="bento-grid">
+  <div class="col-span-8">
+    <form method="post" enctype="multipart/form-data" data-loading-submit>
+      {% csrf_token %}
+      <div class="form-section">
+        <h2 class="form-section-title">بيانات الجهة والهوية</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.organization_name_ar.id_for_label }}">{{ form.organization_name_ar.label }}</label>
+            {{ form.organization_name_ar }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.organization_name.id_for_label }}">{{ form.organization_name.label }}</label>
+            {{ form.organization_name }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.contact_email.id_for_label }}">{{ form.contact_email.label }}</label>
+            {{ form.contact_email }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.contact_phone.id_for_label }}">{{ form.contact_phone.label }}</label>
+            {{ form.contact_phone }}
+          </div>
+          <div class="form-group form-group--full">
+            <label class="form-label" for="{{ form.contact_address.id_for_label }}">{{ form.contact_address.label }}</label>
+            {{ form.contact_address }}
+          </div>
+          <div class="form-group form-group--full">
+            <label class="form-label" for="{{ form.logo.id_for_label }}">{{ form.logo.label }}</label>
+            {{ form.logo }}
+            {% if settings_obj.logo %}
+              <div style="margin-top:8px;"><img src="{{ settings_obj.logo.url }}" alt="Logo" style="height:48px;border:1px solid var(--color-border);border-radius:6px;padding:4px;"></div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2 class="form-section-title">قواعد الإصدار والطباعة</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.default_language.id_for_label }}">{{ form.default_language.label }}</label>
+            {{ form.default_language }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.default_validity_days.id_for_label }}">{{ form.default_validity_days.label }}</label>
+            {{ form.default_validity_days }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.serial_prefix.id_for_label }}">{{ form.serial_prefix.label }}</label>
+            {{ form.serial_prefix }}
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="{{ form.print_dpi.id_for_label }}">{{ form.print_dpi.label }}</label>
+            {{ form.print_dpi }}
+          </div>
+          <div class="form-group form-group--full">
+            <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;">
+              {{ form.highlight_back_classes }}
+              <span>{{ form.highlight_back_classes.label }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary">حفظ الإعدادات</button>
+    </form>
+  </div>
+
+  <div class="col-span-4" style="display:flex;flex-direction:column;gap:16px;">
+    <div class="surface-card">
+      <h2 class="form-section-title">النسخ الاحتياطي</h2>
+      <p class="text-sm text-muted" style="margin-top:0;">تنزيل نسخة احتياطية فورية من قاعدة البيانات المحلية (عند استخدام SQLite).</p>
+      {% if system_info.is_sqlite %}
+        <a href="{% url 'dashboard:backup_sqlite' %}" class="btn btn-secondary" style="width:100%;">
+          <i class="ph ph-download-simple"></i><span>تنزيل نسخة قاعدة البيانات</span>
+        </a>
+      {% else %}
+        <div class="alert alert-info" style="margin:0;">قاعدة البيانات خارجية ({{ system_info.db_engine }}) — تدار النسخ الاحتياطية عبر لوحة الاستضافة.</div>
+      {% endif %}
+    </div>
+
+    <div class="surface-card">
+      <h2 class="form-section-title">معلومات النظام</h2>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:0.86rem;">
+        <div style="display:flex;justify-content:space-between;"><span class="text-muted">إصدار Python</span><span class="mono">{{ system_info.python_version }}</span></div>
+        <div style="display:flex;justify-content:space-between;"><span class="text-muted">إصدار Django</span><span class="mono">{{ system_info.django_version }}</span></div>
+        <div style="display:flex;justify-content:space-between;"><span class="text-muted">محرك القاعدة</span><span class="mono">{{ system_info.db_engine }}</span></div>
+        {% if system_info.db_size_kb %}
+        <div style="display:flex;justify-content:space-between;"><span class="text-muted">حجم القاعدة</span><span class="mono">{{ system_info.db_size_kb }} KB</span></div>
+        {% endif %}
+        <div style="display:flex;justify-content:space-between;"><span class="text-muted">أبعاد الطباعة</span><span class="mono">85.6 × 53.98 mm</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

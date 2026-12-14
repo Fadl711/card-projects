@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}التحقق الإلكتروني{% endblock %}
+{% block breadcrumbs %}
+<nav class="breadcrumbs"><a href="{% url 'dashboard:home' %}">لوحة التحكم</a><span>/</span><span>التحقق الإلكتروني</span></nav>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">فحص والتحقق من البطاقات</h1>
+    <p class="page-subtitle">ابحث بالرقم التسلسلي أو ألصق رمز/رابط QR لفحص الحالة الفورية من قاعدة البيانات.</p>
+  </div>
+</div>
+
+<form method="get" class="filter-bar">
+  <input type="text" name="q" value="{{ query }}" class="form-control mono" style="max-width:420px;" placeholder="أدخل الرقم التسلسلي أو رمز QR أو رابط التحقق...">
+  <button type="submit" class="btn btn-primary">فحص فوري</button>
+</form>
+
+{% if searched %}
+  {% if matched_card %}
+    <div class="surface-card" style="margin-bottom:20px;">
+      <div class="card-header">
+        <h2 class="card-title">نتيجة المطابقة: <span class="mono">{{ matched_card.serial_number }}</span></h2>
+        {% include "components/_status_badge.html" with status=matched_card.effective_status %}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="font-weight:600;">{{ matched_card.holder.full_name_ar }}</div>
+          <div class="text-sm text-muted ltr">{{ matched_card.holder.full_name_en }} · {{ matched_card.card_type.name_en }}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="{% url 'verification:verify_public' matched_card.verification_token %}" target="_blank" class="btn btn-secondary btn-sm">فتح صفحة التحقق العامة</a>
+          <a href="{% url 'cards:detail' matched_card.pk %}" class="btn btn-primary btn-sm">تفاصيل البطاقة</a>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="alert alert-danger">لم يتم العثور على أي بطاقة مطابقة للمدخل: <span class="mono">{{ query }}</span></div>
+  {% endif %}
+{% endif %}
+
+<div class="surface-card">
+  <h2 class="form-section-title">سجل عمليات التحقق الأخيرة</h2>
+  {% if recent_logs %}
+    <div class="table-wrap" style="border:none;">
+      <table class="data-table">
+        <thead><tr><th>التاريخ والوقت</th><th>البطاقة</th><th>الرمز المفحوص</th><th>النتيجة</th><th>IP</th></tr></thead>
+        <tbody>
+          {% for log in recent_logs %}
+          <tr>
+            <td class="mono text-xs">{{ log.checked_at|date:"Y-m-d H:i:s" }}</td>
+            <td class="mono text-xs">{% if log.card %}<a href="{% url 'cards:detail' log.card.pk %}">{{ log.card.serial_number }}</a>{% else %}—{% endif %}</td>
+            <td class="mono text-xs">{{ log.token_checked|truncatechars:20 }}</td>
+            <td>{% include "components/_status_badge.html" with status=log.result_status %}</td>
+            <td class="mono text-xs text-muted">{{ log.ip_address|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">لا توجد عمليات تحقق مسجلة بعد.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
